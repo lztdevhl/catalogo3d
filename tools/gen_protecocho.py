@@ -141,6 +141,10 @@ def telha(x0, lift):
     m = trimesh.Trimesh(np.array(V), np.array(F), process=False)
     return paint(m, M_TELHA)
 
+def configure(module_len=2.0, open_=0.65, depth=0.34):
+    global L, OPEN, DEPTH
+    L, OPEN, DEPTH = module_len, open_, depth
+
 def build(n):
     scene = trimesh.Scene()
     total = n * L
@@ -158,7 +162,7 @@ def build(n):
         for k, th in enumerate(np.linspace(-TH_MAX * 0.88, TH_MAX * 0.88, 5)):
             rr = R - 0.035
             y, z = YC + rr * math.cos(th), rr * math.sin(th)
-            add(f"C4_tubo_{i}_{k}", paint(tube((i * L - 0.15, y, z), (i * L + 2.15, y, z), 0.02), M_FERRO))
+            add(f"C4_tubo_{i}_{k}", paint(tube((i * L - 0.15, y, z), (i * L + L + 0.15, y, z), 0.02), M_FERRO))
     # C5: telhas 2,70 x 0,85 m com sobreposição
     length = total + 2 * OVER
     cnt = math.ceil((length - TILE_W) / 0.78) + 1
@@ -169,7 +173,10 @@ def build(n):
 
 if __name__ == "__main__":
     out = sys.argv[1]
+    configure(2.0, 0.65, 0.34)
     for n in range(1, 6):
-        s = build(n)
-        s.export(f"{out}/protecocho-{n * 200}.glb")
-        print(n * 200, len(s.geometry), "peças")
+        build(n).export(f"{out}/protecocho-{n * 200}.glb")
+    configure(2.5, 0.40, 0.23)
+    for n in range(1, 5):
+        build(n).export(f"{out}/protecocho-{n * 250}.glb")
+    print("ok")

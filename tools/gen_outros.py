@@ -116,7 +116,7 @@ def loft(rings, cap_end=False):
             F.append((base + i, ci, base + (i + 1) % n))
     return trimesh.Trimesh(np.array(V), np.array(F), process=False)
 
-def logo_texture():
+def logo_texture(label="Hidramax 600"):
     W, H = 1400, 180
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -133,11 +133,11 @@ def logo_texture():
     d.polygon([(cx, cy - 34), (cx + 34, cy + 26), (cx - 34, cy + 26)], outline=(255, 255, 255, 255), width=8)
     d.text((170, 22), "ALTERNATIVA", font=f1, fill=(255, 255, 255, 255))
     d.text((560, 125), "PLÁSTICOS", font=f2, fill=(255, 255, 255, 255))
-    tw = d.textbbox((0, 0), "Hidramax 600", font=f3)[2]
-    d.text((W - tw - 20, 52), "Hidramax 600", font=f3, fill=(255, 255, 255, 255))
+    tw = d.textbbox((0, 0), label, font=f3)[2]
+    d.text((W - tw - 20, 52), label, font=f3, fill=(255, 255, 255, 255))
     return img
 
-def hidramax():
+def hidramax(label="Hidramax 600", scale=(1.0, 1.0, 1.0)):
     s = trimesh.Scene()
     parts = []
     # corpo externo em degraus (inset, y)
@@ -177,7 +177,7 @@ def hidramax():
     arm.apply_translation([0.73, 0.44, -0.06])
     s.add_geometry(paint(trimesh.util.concatenate([ball, arm]), HX_BLUE), node_name="HX_boia", geom_name="HX_boia")
     # marca na lateral (decalque)
-    img = logo_texture()
+    img = logo_texture(label)
     z = WID_H / 2 - 0.055
     x0, x1, y0, y1 = -0.31, 0.33, 0.35, 0.43
     V = np.array([[x0, y0, 0.440], [x1, y0, 0.440], [x1, y1, 0.455], [x0, y1, 0.455]])
@@ -187,6 +187,10 @@ def hidramax():
     decal = trimesh.Trimesh(V, F, process=False)
     decal.visual = trimesh.visual.TextureVisuals(uv=uv, material=dm)
     s.add_geometry(decal, node_name="HX_marca", geom_name="HX_marca")
+    if scale != (1.0, 1.0, 1.0):
+        S = np.diag([*scale, 1.0])
+        for g in s.geometry.values():
+            g.apply_transform(S)
     return s
 
 if __name__ == "__main__":
