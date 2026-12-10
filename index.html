@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Catálogo 3D | Alternativa Cochos Plásticos</title>
 <meta name="description" content="Veja os cochos, bebedouros e produtos para suínos da Alternativa em 3D e em realidade aumentada.">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta name="theme-color" content="#1a3a1f">
 <style>
 /* VOICE: o site da Alternativa, sério e rural, com o catálogo 3D como novidade.
    IDEA: a vitrine da fábrica — cada produto girando no próprio pedestal, pronto para ser examinado.
@@ -35,9 +39,9 @@ a{color:inherit}button,select{font:inherit;color:inherit}
 .proto{background:var(--preto);color:#ffffffb3;font-size:12px;text-align:center;padding:5px 12px}
 .hd{position:sticky;top:0;z-index:20;background:var(--ve);color:#fff;box-shadow:0 2px 12px #0003}
 .hd .wrap{display:flex;align-items:center;gap:16px;min-height:64px}
-.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff}
-.logo b{display:block;font-size:22px;font-weight:800;letter-spacing:.02em;line-height:1}
-.logo small{display:block;font-size:9px;letter-spacing:.32em;color:var(--vc);font-weight:700;margin-top:2px}
+.logo{display:flex;align-items:center;text-decoration:none}
+.logo img{display:block;height:39px;width:auto}
+@media(max-width:420px){.logo img{height:30px}}
 .nav{margin-left:auto;display:flex;align-items:center;gap:22px;font-size:14px;font-weight:600}
 .nav a{text-decoration:none;opacity:.85}.nav a:hover{opacity:1}
 .nav .btn{min-height:40px;padding:0 18px;font-size:12px;opacity:1}
@@ -45,10 +49,7 @@ a{color:inherit}button,select{font:inherit;color:inherit}
 </style>
 <div class="proto">Protótipo do catálogo 3D · modelos ilustrativos feitos a partir das medidas, fotos e desenhos técnicos do site</div>
 <header class="hd"><div class="wrap">
-  <a class="logo" href="#topo" aria-label="Alternativa Cochos Plásticos">
-    <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 36 11v18L20 38 4 29V11z" fill="none" stroke="#4caf50" stroke-width="4" stroke-linejoin="round"/><path d="M20 12 29 27H11z" fill="none" stroke="#4caf50" stroke-width="3.6" stroke-linejoin="round"/></svg>
-    <span><b>ALTERNATIVA</b><small>COCHOS PLÁSTICOS</small></span>
-  </a>
+  <a class="logo" href="#topo"><img src="img/logo.png" alt="Alternativa Cochos Plásticos" width="240" height="39"></a>
   <nav class="nav">
     <a href="#produtos">Produtos</a><a href="#explorar">Explorar em 3D</a><a href="#contato">Contato</a>
     <a class="btn ouro" href="https://wa.me/5565999902024" target="_blank" rel="noopener">Orçamento</a>
