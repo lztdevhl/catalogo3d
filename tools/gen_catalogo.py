@@ -106,20 +106,36 @@ def confinamento(kind, n):
     x0 = -total / 2
     parts_t, parts_p, parts_d = [], [], []
     if kind == "J":
+        from shapely.affinity import rotate as srot, translate as strans
         rim, back_h = 0.55, 0.75
         zf, zb = 0.40, -0.45                      # frente e fundo da lateral
-        zc = zf - 0.04 - hw - wall                # centro do cocho, encostado na frente
         top = lambda z: rim + (back_h - rim) * (zf - z) / (zf - zb)
-        zr = zc - hw - wall                       # borda traseira do cocho
+        theta = math.degrees(math.atan2(back_h - rim, zf - zb))
+        # perfil J: o U inteiro inclinado na mesma angulação da lateral (borda da frente a 55 cm,
+        # abertura subindo para o fundo) e uma rampa que continua até o topo traseiro (75 cm)
+        inner = Polygon(u_curve(hw, 0.0, 0.05))       # 34 cm de profundidade
+        outer = Polygon(u_curve(hw + wall, 0.0, 0.05))
+        shell = outer.difference(inner).buffer(0)
+        zfr = zf - 0.03 - wall                    # borda da frente do cocho, quase no limite da lateral
+        shell = strans(shell, zfr - hw, rim)      # coloca a borda da frente em (zfr, rim)
+        shell = srot(shell, -theta, origin=(zfr + wall / 2, rim), use_radians=False)
+        bz = zfr - 2 * hw - wall / 2              # meio da parede de trás do U, antes de girar
+        c, sn = math.cos(math.radians(theta)), math.sin(math.radians(theta))
+        dz = bz - (zfr + wall / 2)
+        back_rim = (zfr + wall / 2 + dz * c, rim - dz * sn)
+        zt = zb + 0.02
+        ramp = LineString([back_rim, (zt, top(zt) - 0.012)]).buffer(0.012, cap_style=2)
+        lip = LineString([(zt, top(zt) - 0.012), (zt, top(zt) - 0.09)]).buffer(0.012, cap_style=2)
+        profile = unary_union([shell, ramp, lip]).buffer(0.001).buffer(-0.001)
+        if profile.geom_type != "Polygon":
+            raise ValueError(f"perfil J desconexo: {[round(g.area, 5) for g in profile.geoms]}")
+        cap_poly = unary_union([srot(strans(outer, zfr - hw, rim), -theta, origin=(zfr + wall / 2, rim)),
+                                Polygon([back_rim, (zt, top(zt)), (zt, top(zt) - 0.09), (back_rim[0], back_rim[1] - 0.09)])]).buffer(0)
         for i in range(n):
             xa = x0 + i * L + 0.03
-            t = u_trough(L - 0.06, hw, rim, rim - 0.34, flange=False, x0=xa)
-            t.apply_translation([0, 0, zc])
-            parts_t.append(t)
-            # aba traseira: chapa inclinada da borda do cocho até o topo da lateral, no fundo
-            zt = zb + 0.03
-            back = Polygon([(zr, rim - 0.02), (zr + 0.022, rim - 0.02), (zt + 0.02, top(zt) - 0.03), (zt, top(zt) - 0.03)])
-            parts_t.append(extrude_zy_along_x(back.buffer(0), L - 0.06, xa))
+            parts_t.append(extrude_zy_along_x(profile, L - 0.06, xa))
+            for xc in (xa, xa + L - 0.06 - 0.02):     # tampas das pontas do cocho
+                parts_t.append(extrude_zy_along_x(cap_poly, 0.02, xc))
         plate = Polygon([(zf, 0), (zb, 0), (zb, back_h), (zf, rim)])
         for i in range(n + 1):
             xe = x0 + i * L - 0.025
@@ -127,12 +143,9 @@ def confinamento(kind, n):
             for zz in (zb + 0.06, zf - 0.07):        # parafusos inox
                 for yb in (0.20, top(zz) - 0.12):
                     parts_d.append(cyl((xe - 0.005, yb, zz), (xe + 0.055, yb, zz), 0.012, 8))
-            if 0 < i < n:                            # cinta de união: desce pela aba e cruza o cocho
-                zt = zb + 0.03
-                y0, y1 = rim + 0.01, top(zt) - 0.01
-                strap = Polygon([(zr - 0.01, y0), (zr + 0.03, y0), (zt + 0.04, y1), (zt, y1)])
-                parts_d.append(extrude_zy_along_x(strap.buffer(0), 0.07, xe - 0.01))
-                parts_d.append(bx(xe - 0.01, rim - 0.01, zr - 0.01, xe + 0.06, rim + 0.012, zc + hw + wall + 0.01))
+            if 0 < i < n:                            # cinta de união, acompanhando a inclinação
+                strap = LineString([(zf - 0.02, rim + 0.012), (zt, top(zt) + 0.012)]).buffer(0.012, cap_style=2)
+                parts_d.append(extrude_zy_along_x(strap, 0.07, xe - 0.01))
     else:
         rim, back_h, W2 = 0.72, 0.75, 0.36
         for i in range(n):
