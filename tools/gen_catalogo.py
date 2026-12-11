@@ -107,28 +107,33 @@ def confinamento(kind, n):
     parts_t, parts_p, parts_d = [], [], []
     if kind == "J":
         from shapely.affinity import rotate as srot, translate as strans
-        rim, back_h = 0.55, 0.75
-        zf, zb = 0.40, -0.45                      # frente e fundo da lateral
-        top = lambda z: rim + (back_h - rim) * (zf - z) / (zf - zb)
-        theta = math.degrees(math.atan2(back_h - rim, zf - zb))
-        # perfil J: o U inteiro inclinado na mesma angulação da lateral
-        # (borda da frente a 55 cm, borda de trás mais alta, acompanhando o topo da lateral)
-        inner = Polygon(u_curve(hw, 0.0, 0.05))       # 34 cm de profundidade
+        rim, back_h, m = 0.55, 0.75, 0.012          # frente 55 cm, fundo 75 cm, folga da lateral
+        inner = Polygon(u_curve(hw, 0.0, 0.05))     # 34 cm de profundidade
         outer = Polygon(u_curve(hw + wall, 0.0, 0.05))
-        shell = outer.difference(inner).buffer(0)
-        zfr = zf - 0.03 - wall                    # borda da frente do cocho, quase no limite da lateral
-        shell = strans(shell, zfr - hw, rim)      # coloca a borda da frente em (zfr, rim)
-        shell = srot(shell, -theta, origin=(zfr + wall / 2, rim), use_radians=False)
-        bz = zfr - 2 * hw - wall / 2              # meio da parede de trás do U, antes de girar
+        shell0 = outer.difference(inner).buffer(0)
+        zf = 0.32                                   # frente da lateral (o conjunto é recentrado depois)
+        zfr = zf - m - wall                         # borda interna da frente do cocho
+        pivot = (zfr + wall / 2, rim)
+        # a lateral tem a largura do cocho; a inclinação é a que leva a borda de 55 cm (frente) a 75 cm (fundo)
+        theta = 15.0
+        for _ in range(30):
+            sh = srot(strans(shell0, zfr - hw, rim), -theta, origin=pivot)
+            zb = sh.bounds[0] - m
+            theta = math.degrees(math.atan2(back_h - rim, zf - zb))
+        shell = srot(strans(shell0, zfr - hw, rim), -theta, origin=pivot)
+        zb = shell.bounds[0] - m
+        top = lambda z: rim + (back_h - rim) * (zf - z) / (zf - zb)
         c, sn = math.cos(math.radians(theta)), math.sin(math.radians(theta))
-        dz = bz - (zfr + wall / 2)
-        back_rim = (zfr + wall / 2 + dz * c, rim - dz * sn)
-        zt = zb + 0.02
-        profile = shell
-        cap_poly = srot(strans(outer, zfr - hw, rim), -theta, origin=(zfr + wall / 2, rim)).buffer(0)
+        dz = (zfr - 2 * hw - wall / 2) - pivot[0]
+        back_rim = (pivot[0] + dz * c, rim - dz * sn)
+        cap_poly = srot(strans(outer, zfr - hw, rim), -theta, origin=pivot).buffer(0)
+        shift = -(zf + zb) / 2                      # centraliza a lateral em z = 0
+        shell, cap_poly = strans(shell, shift, 0), strans(cap_poly, shift, 0)
+        zf, zb, zfr = zf + shift, zb + shift, zfr + shift
+        back_rim = (back_rim[0] + shift, back_rim[1])
         for i in range(n):
             xa = x0 + i * L + 0.03
-            parts_t.append(extrude_zy_along_x(profile, L - 0.06, xa))
+            parts_t.append(extrude_zy_along_x(shell, L - 0.06, xa))
             for xc in (xa, xa + L - 0.06 - 0.02):     # tampas das pontas do cocho
                 parts_t.append(extrude_zy_along_x(cap_poly, 0.02, xc))
         plate = Polygon([(zf, 0), (zb, 0), (zb, back_h), (zf, rim)])
