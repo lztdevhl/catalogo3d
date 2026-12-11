@@ -99,32 +99,53 @@ def multicocho_250():
 
 # ---------- Multicocho Confinamento J e Reto/U ----------
 def confinamento(kind, n):
-    L, hw = 2.0, 0.29
-    if kind == "J":
-        rim, back_h = 0.55, 0.75
-    else:
-        rim, back_h = 0.72, 0.75
+    """J: lateral em trapézio (75 cm atrás, 55 cm na frente), cocho encostado na frente e
+    aba traseira inclinada subindo até o topo da lateral. U/Reto: lateral retangular de 75 cm."""
+    L, hw, wall = 2.0, 0.29, 0.022
     total = n * L
     x0 = -total / 2
     parts_t, parts_p, parts_d = [], [], []
-    for i in range(n):
-        parts_t.append(u_trough(L - 0.06, hw, rim, rim - 0.34, flange=False, x0=x0 + i * L + 0.03))
-        if kind == "J":   # aba traseira inclinada até 75 cm
-            back = Polygon([(-hw - 0.022, rim - 0.02), (-hw, rim - 0.02), (-hw - 0.10, back_h - 0.03), (-hw - 0.122, back_h - 0.03)])
-            parts_t.append(extrude_zy_along_x(back, L - 0.06, x0 + i * L + 0.03))
-    W2 = 0.36 if kind == "U" else 0.40
-    for i in range(n + 1):
-        xe = x0 + i * L - 0.025
-        if kind == "J":
-            plate = Polygon([(W2 - 0.04, 0), (-W2, 0), (-W2, back_h), (W2 - 0.04, rim)])
-        else:
-            plate = Polygon([(-W2, 0), (W2, 0), (W2, back_h), (-W2, back_h)])
-        parts_p.append(extrude_zy_along_x(plate.buffer(0), 0.05, xe))
-        for zb in (-W2 + 0.06, W2 - 0.08):           # parafusos inox
-            for yb in (0.20, (rim if kind == "J" else back_h) - 0.12):
-                parts_d.append(cyl((xe - 0.005, yb, zb), (xe + 0.055, yb, zb), 0.012, 8))
-        if 0 < i < n:                                # cinta de união entre módulos
-            parts_d.append(bx(xe - 0.01, rim - 0.01, -hw - 0.03, xe + 0.06, rim + 0.012, hw + 0.03))
+    if kind == "J":
+        rim, back_h = 0.55, 0.75
+        zf, zb = 0.40, -0.45                      # frente e fundo da lateral
+        zc = zf - 0.04 - hw - wall                # centro do cocho, encostado na frente
+        top = lambda z: rim + (back_h - rim) * (zf - z) / (zf - zb)
+        zr = zc - hw - wall                       # borda traseira do cocho
+        for i in range(n):
+            xa = x0 + i * L + 0.03
+            t = u_trough(L - 0.06, hw, rim, rim - 0.34, flange=False, x0=xa)
+            t.apply_translation([0, 0, zc])
+            parts_t.append(t)
+            # aba traseira: chapa inclinada da borda do cocho até o topo da lateral, no fundo
+            zt = zb + 0.03
+            back = Polygon([(zr, rim - 0.02), (zr + 0.022, rim - 0.02), (zt + 0.02, top(zt) - 0.03), (zt, top(zt) - 0.03)])
+            parts_t.append(extrude_zy_along_x(back.buffer(0), L - 0.06, xa))
+        plate = Polygon([(zf, 0), (zb, 0), (zb, back_h), (zf, rim)])
+        for i in range(n + 1):
+            xe = x0 + i * L - 0.025
+            parts_p.append(extrude_zy_along_x(plate, 0.05, xe))
+            for zz in (zb + 0.06, zf - 0.07):        # parafusos inox
+                for yb in (0.20, top(zz) - 0.12):
+                    parts_d.append(cyl((xe - 0.005, yb, zz), (xe + 0.055, yb, zz), 0.012, 8))
+            if 0 < i < n:                            # cinta de união: desce pela aba e cruza o cocho
+                zt = zb + 0.03
+                y0, y1 = rim + 0.01, top(zt) - 0.01
+                strap = Polygon([(zr - 0.01, y0), (zr + 0.03, y0), (zt + 0.04, y1), (zt, y1)])
+                parts_d.append(extrude_zy_along_x(strap.buffer(0), 0.07, xe - 0.01))
+                parts_d.append(bx(xe - 0.01, rim - 0.01, zr - 0.01, xe + 0.06, rim + 0.012, zc + hw + wall + 0.01))
+    else:
+        rim, back_h, W2 = 0.72, 0.75, 0.36
+        for i in range(n):
+            parts_t.append(u_trough(L - 0.06, hw, rim, rim - 0.34, flange=False, x0=x0 + i * L + 0.03))
+        plate = Polygon([(-W2, 0), (W2, 0), (W2, back_h), (-W2, back_h)])
+        for i in range(n + 1):
+            xe = x0 + i * L - 0.025
+            parts_p.append(extrude_zy_along_x(plate, 0.05, xe))
+            for zz in (-W2 + 0.06, W2 - 0.08):
+                for yb in (0.20, back_h - 0.12):
+                    parts_d.append(cyl((xe - 0.005, yb, zz), (xe + 0.055, yb, zz), 0.012, 8))
+            if 0 < i < n:
+                parts_d.append(bx(xe - 0.01, rim - 0.01, -hw - 0.03, xe + 0.06, rim + 0.012, hw + 0.03))
     return scene_of((f"CF{kind}_cocho", paint(trimesh.util.concatenate(parts_t), GRAY)),
                     (f"CF{kind}_cabeceira", paint(trimesh.util.concatenate(parts_p), GRAY_L)),
                     (f"CF{kind}_fixacao", paint(trimesh.util.concatenate(parts_d), DARK)))
