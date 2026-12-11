@@ -111,8 +111,8 @@ def confinamento(kind, n):
         zf, zb = 0.40, -0.45                      # frente e fundo da lateral
         top = lambda z: rim + (back_h - rim) * (zf - z) / (zf - zb)
         theta = math.degrees(math.atan2(back_h - rim, zf - zb))
-        # perfil J: o U inteiro inclinado na mesma angulação da lateral (borda da frente a 55 cm,
-        # abertura subindo para o fundo) e uma rampa que continua até o topo traseiro (75 cm)
+        # perfil J: o U inteiro inclinado na mesma angulação da lateral
+        # (borda da frente a 55 cm, borda de trás mais alta, acompanhando o topo da lateral)
         inner = Polygon(u_curve(hw, 0.0, 0.05))       # 34 cm de profundidade
         outer = Polygon(u_curve(hw + wall, 0.0, 0.05))
         shell = outer.difference(inner).buffer(0)
@@ -124,13 +124,8 @@ def confinamento(kind, n):
         dz = bz - (zfr + wall / 2)
         back_rim = (zfr + wall / 2 + dz * c, rim - dz * sn)
         zt = zb + 0.02
-        ramp = LineString([back_rim, (zt, top(zt) - 0.012)]).buffer(0.012, cap_style=2)
-        lip = LineString([(zt, top(zt) - 0.012), (zt, top(zt) - 0.09)]).buffer(0.012, cap_style=2)
-        profile = unary_union([shell, ramp, lip]).buffer(0.001).buffer(-0.001)
-        if profile.geom_type != "Polygon":
-            raise ValueError(f"perfil J desconexo: {[round(g.area, 5) for g in profile.geoms]}")
-        cap_poly = unary_union([srot(strans(outer, zfr - hw, rim), -theta, origin=(zfr + wall / 2, rim)),
-                                Polygon([back_rim, (zt, top(zt)), (zt, top(zt) - 0.09), (back_rim[0], back_rim[1] - 0.09)])]).buffer(0)
+        profile = shell
+        cap_poly = srot(strans(outer, zfr - hw, rim), -theta, origin=(zfr + wall / 2, rim)).buffer(0)
         for i in range(n):
             xa = x0 + i * L + 0.03
             parts_t.append(extrude_zy_along_x(profile, L - 0.06, xa))
@@ -144,7 +139,7 @@ def confinamento(kind, n):
                 for yb in (0.20, top(zz) - 0.12):
                     parts_d.append(cyl((xe - 0.005, yb, zz), (xe + 0.055, yb, zz), 0.012, 8))
             if 0 < i < n:                            # cinta de união, acompanhando a inclinação
-                strap = LineString([(zf - 0.02, rim + 0.012), (zt, top(zt) + 0.012)]).buffer(0.012, cap_style=2)
+                strap = LineString([(zfr + wall, rim + 0.012), (back_rim[0] - 0.012, back_rim[1] + 0.012)]).buffer(0.012, cap_style=2)
                 parts_d.append(extrude_zy_along_x(strap, 0.07, xe - 0.01))
     else:
         rim, back_h, W2 = 0.72, 0.75, 0.36
