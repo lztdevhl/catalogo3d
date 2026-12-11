@@ -111,21 +111,16 @@ a{color:inherit}button,select{font:inherit;color:inherit}
 .seg button{border:0;background:none;min-height:38px;padding:0 14px;border-radius:99px;font-weight:700;font-size:13px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--vm);color:#fff}
 .hint{position:absolute;left:12px;bottom:12px;font-size:13px;color:var(--txt);background:#ffffffcc;padding:4px 10px;border-radius:8px;pointer-events:none}
-.hs{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid #fff;background:var(--ouro);color:var(--preto);font-weight:800;cursor:pointer;box-shadow:0 2px 8px #0004;display:grid;place-items:center}
-.pop{position:absolute;max-width:250px;background:#fff;border-radius:12px;padding:10px 12px;font-size:14px;box-shadow:0 8px 24px #0003;pointer-events:none;z-index:3}
-.pop b{display:block;font-size:16px;color:var(--ve)}
 @media(max-width:900px){.ex{grid-template-columns:minmax(0,1fr)}.stage{position:relative;top:0;height:62vh;min-height:360px}.hint{display:none}}
 </style>
 <section id="explorar" class="sec"><div class="wrap">
   <h2>Explore em 3D</h2><div class="bar"></div>
-  <p class="lead">Escolha o produto, gire com o dedo ou o mouse e toque nos pontos dourados para ver os detalhes.</p>
+  <p class="lead">Escolha o produto, gire com o dedo ou o mouse e confira a ficha técnica ao lado.</p>
   <div class="ex">
     <div class="stage" id="stage">
       <canvas id="cv"></canvas>
       <div class="ld" id="ld">Carregando 3D…</div>
       <div class="pick"><select id="sel" aria-label="Produto"></select></div>
-      <div id="hss"></div>
-      <div class="pop" id="pop" hidden></div>
       <div class="hint" id="hint">Arraste para girar · pinça ou roda para zoom</div>
       <div class="tools3d">
         <button class="btn out" id="tog" type="button" hidden style="min-height:42px;padding:0 16px;font-size:12px"></button>
@@ -264,92 +259,62 @@ const P = [
     title: s => `Protecocho ${s.code}`,
     big: s => [[`${fmt(s.n*300)} L`,'capacidade'],[`${s.n*8}`,'animais'],[`${s.n*2} m`,'comprimento']],
     spec: s => PROTECO_SPEC(s, 2, 300, s.n*8, 140, '65 cm', '34 cm', 'Ração'),
-    hots: s => [{ p:[0.35,1.98,0.25], t:'Telhado em arco', d:'Telhas plásticas onduladas de 2,70 m protegem a ração do sol e da chuva.' },
-      { p:[0.5,0.66,0], t:'Cocho', d:'Polipropileno maciço · 65 cm de abertura · 34 cm de profundidade · 300 L por módulo.' },
-      { p:[-s.n,1.15,0.45], t:'Lateral', d:'Painel plástico com ferragem em pintura epóxi · telhado a 1,90 m do solo.' }],
     steps: STEPS(2), msg: s => `Protecocho ${s.code} (${s.n*2} m, ${fmt(s.n*300)} L)` },
   { id:'protecocho-250', line:'Protecocho', name:'Protecocho 250', kind:'Cocho coberto para sal mineral, modular de 2,5 a 10 m.', page:'protecocho-250', manual:'MANUAL PROTECOCHO 200.pdf',
     sizes:[1,2,3,4].map(n => ({ n, code:`${n*250}`, sub:`${dec(n*2.5)} m`, model:`protecocho-${n*250}` })), sizeLbl:'Tamanho',
     title: s => `Protecocho ${s.code}`,
     big: s => [[`${fmt(s.n*200)} L`,'capacidade'],[`${[10,20,30,50][s.n-1]}`,'animais'],[`${dec(s.n*2.5)} m`,'comprimento']],
     spec: s => PROTECO_SPEC(s, 2.5, 200, [10,20,30,50][s.n-1], 135, '40 cm', '23 cm', 'Sal mineral'),
-    hots: s => [{ p:[0.35,1.98,0.25], t:'Telhado em arco', d:'Cobertura de 2,70 m que protege o sal mineral da chuva.' },
-      { p:[0.55,0.62,0], t:'Cocho de 2,5 m', d:'Polipropileno maciço · 40 cm de abertura · 23 cm de profundidade · 200 L por módulo.' },
-      { p:[-s.n*1.25,1.15,0.45], t:'Lateral', d:'Painel plástico com ferragem em pintura epóxi.' }],
     steps: STEPS(2.5), msg: s => `Protecocho ${s.code} (${dec(s.n*2.5)} m, ${fmt(s.n*200)} L)` },
   { id:'creep-feeding', line:'Protecocho', name:'Protecocho Creep Feeding', kind:'Cocho privativo para bezerros, autoalimentador e coberto.', page:'creep-feeding', manual:'MANUAL CREEP FEEDING.pdf',
     sizes:[{ n:1, code:'', model:'creep-feeding' }],
     big: () => [['200 L','reservatório'],['8','bezerros por vez'],['100 kg','peso']],
     spec: () => [['Comprimento','1,48 m (cochos e reservatório)'],['Altura total','1,26 m'],['Altura do solo','52 cm'],['Altura do reservatório','56 cm'],['Capacidade','200 litros'],['Peso','100 kg'],['Sistema','Autoalimentador'],['Cobertura','Telhado retrátil com telhas plásticas'],['Materiais','Polipropileno maciço e ferragem epóxi'],['Atende','Até 8 bezerros por vez'],['Garantia','1 ano']],
-    hots: () => [{ p:[0.3,1.24,0.3], t:'Telhado retrátil', d:'Telhas plásticas sobre vigas de ferro.' },
-      { p:[-0.3,0.88,0.25], t:'Reservatório', d:'200 litros com liberação contínua do alimento.' },
-      { p:[0.45,0.62,0.42], t:'Cocho a 52 cm', d:'Altura pensada para os bezerros, nos dois lados.' }],
     msg: () => 'Protecocho Creep Feeding (200 L)' },
   { id:'autoabastecimento', line:'Protecocho', name:'Protecocho Autoabastecimento', kind:'Cocho autoalimentador coberto, com reservatório de 400 litros.', page:'autoabastecimento', manual:'MANUAL AUTOABASTECIMENTO.pdf',
     sizes:[{ n:1, code:'', model:'autoabastecimento' }],
     big: () => [['400 L','reservatório'],['8','animais por vez'],['120 kg','peso']],
     spec: () => [['Comprimento','2,00 m (cochos e reservatório)'],['Altura total','1,70 m'],['Altura do solo','90 cm'],['Altura do reservatório','56 cm'],['Capacidade','400 litros'],['Peso','120 kg'],['Sistema','Autoalimentador, com regulagem de altura do cocho'],['Cobertura','Telhado retrátil com telhas plásticas'],['Materiais','Polipropileno maciço e ferragem epóxi'],['Atende','Até 8 animais por vez'],['Garantia','1 ano']],
-    hots: () => [{ p:[0.4,1.68,0.3], t:'Telhado retrátil', d:'Telhas plásticas sobre vigas de ferro.' },
-      { p:[-0.4,1.28,0.25], t:'Reservatório', d:'400 litros: menos idas ao cocho para reabastecer.' },
-      { p:[0.6,1.0,0.55], t:'Cocho regulável', d:'Cocho a 90 cm, com regulagem de altura.' }],
     msg: () => 'Protecocho Autoabastecimento (400 L)' },
   { id:'hidramax-600', line:'Hidramax', name:'Hidramax 600', kind:'Bebedouro de aproximadamente 600 litros, com boia de nível.', page:'hidramax-600', manual:'MANUAL HIDRAMAX.pdf',
     sizes:[{ n:1, code:'', model:'hidramax-600' }],
     big: () => [['600 L','capacidade aprox.'],['8','animais por vez'],['30 kg','peso']],
     spec: () => [['Comprimento','1,70 m'],['Abertura','1,00 m'],['Altura do solo','50 cm'],['Capacidade','Aprox. 600 litros'],['Peso','30 kg'],['Material','Polietileno com proteção UV8'],['Saída','1 polegada, protegida'],['Atende','Até 8 animais por vez'],['Garantia','1 ano']],
-    hots: () => [{ p:[0.66,0.5,-0.06], t:'Boia', d:'Controle do nível da água, protegido pela caixa na ponta.' },
-      { p:[-0.55,0.36,0.45], t:'Polietileno UV8', d:'Material com proteção solar UV8 · 30 kg.' },
-      { p:[-0.29,0.5,0], t:'Travessas', d:'Reforço superior · 1,70 × 1,00 m, 50 cm de altura.' }],
     msg: () => 'Hidramax 600 (aprox. 600 L)' },
   { id:'hidramax-1300', line:'Hidramax', name:'Hidramax 1300', kind:'Bebedouro de 1.300 litros com autonível por boia.', page:'hidramax-1300', manual:'MANUAL HIDRAMAX.pdf',
     sizes:[{ n:1, code:'', model:'hidramax-1300' }],
     big: () => [['1.300 L','capacidade'],['10','animais por vez'],['40 kg','peso']],
     spec: () => [['Comprimento','2,15 m'],['Abertura','1,22 m'],['Altura do solo','69 cm'],['Capacidade','1.300 litros'],['Peso','40 kg'],['Material','Polietileno com proteção UV8'],['Abastecimento','Autonível com kit boia'],['Saída','1 polegada, protegida'],['Atende','Até 10 animais por vez'],['Garantia','1 ano']],
-    hots: () => [{ p:[0.84,0.69,-0.07], t:'Kit boia', d:'Autonível: a água fica sempre disponível e sem desperdício.' },
-      { p:[-0.7,0.5,0.55], t:'Polietileno UV8', d:'Superfície interna lisa para limpeza rápida.' }],
     msg: () => 'Hidramax 1300 (1.300 L)' },
   { id:'multicocho-200', line:'Multicocho', name:'Multicocho 200', kind:'Cocho plástico de 1,98 m, leve para mover.', page:'multicocho-200',
     sizes:[{ n:1, code:'', model:'multicocho-200' }],
     big: () => [['300 L','capacidade'],['8','cabeças por vez'],['42 kg','peso']],
     spec: () => [['Comprimento','1,98 m'],['Abertura','65 cm'],['Profundidade','34 cm'],['Altura do chão','40 cm'],['Capacidade','300 litros'],['Peso','42 kg'],['Atende','Até 8 cabeças por vez'],['Garantia','1 ano']],
-    hots: () => [{ p:[0.3,0.41,0.2], t:'Cocho', d:'300 litros · 65 cm de abertura · 34 cm de profundidade.' },
-      { p:[-0.8,0.04,0.12], t:'Pés', d:'Cocho a 40 cm do chão · 42 kg, leve para mover.' }],
     msg: () => 'Multicocho 200 (1,98 m, 300 L)' },
   { id:'multicocho-200-pe-h', line:'Multicocho', name:'Multicocho 200 Pé H', kind:'O clássico Multicocho 200 com Pé H, para maior altura do chão.', page:'multicocho-200-pe-h', manual:'MANUAL MULTICOCHO PÉ H.pdf',
     sizes:[{ n:1, code:'', model:'multicocho-200-pe-h' }], est:'Altura do Pé H estimada pela foto: o site não informa essa medida.',
     big: () => [['300 L','capacidade'],['2,0 m','comprimento'],['52 kg','peso']],
     spec: () => [['Capacidade','300 litros'],['Comprimento','2,0 metros'],['Material','Polipropileno'],['Peso','52 kg'],['Uso','Pasto / Confinamento']],
-    hots: () => [{ p:[0.3,0.62,0.2], t:'Cocho', d:'O Multicocho 200, de 300 litros.' },
-      { p:[-0.93,0.3,0.31], t:'Pé H', d:'Estrutura reforçada, ideal para terrenos irregulares.' }],
     msg: () => 'Multicocho 200 Pé H (300 L)' },
   { id:'multicocho-250', line:'Multicocho', name:'Multicocho 250', kind:'Cocho raso e comprido para sal mineral e ração.', page:'multicocho-250',
     sizes:[{ n:1, code:'', model:'multicocho-250' }],
     big: () => [['200 L','capacidade'],['10','animais por vez'],['37 kg','peso']],
     spec: () => [['Comprimento','2,50 m'],['Abertura','40 cm'],['Profundidade','23 cm'],['Altura do solo','25 cm'],['Capacidade','200 litros'],['Peso','37 kg'],['Material','Polipropileno maciço'],['Atende','Até 10 animais por vez'],['Uso indicado','Sal mineral e ração'],['Garantia','1 ano']],
-    hots: () => [{ p:[0.3,0.25,0.1], t:'Cocho de 2,50 m', d:'200 litros · 40 cm de abertura · 23 cm de profundidade.' },
-      { p:[-1.22,0.2,0.15], t:'Cabeceira', d:'Apoio firme no chão · altura total de 25 cm.' }],
     msg: () => 'Multicocho 250 (2,50 m, 200 L)' },
   { id:'confinamento-j', line:'Multicocho', name:'Multicocho Confinamento J', kind:'Cocho para confinamento com acesso por um lado, modular.', page:'multicocho-confinamento', manual:'MANUAL MULTICOCHO CONFINAMENTO PÉ J.pdf',
     sizes:[1,2,3].map(n => ({ n, code:`${n}×`, sub:`${n*2} m`, model:`confinamento-j-${n}` })), sizeLbl:'Módulos de 2 m',
     big: s => [[`${fmt(s.n*300)} L`,'capacidade'],[`${s.n*4}`,'animais por vez'],[`${s.n*2} m`,'comprimento']],
     spec: s => [['Módulos', s.n],['Comprimento',`${s.n*2},00 m`],['Abertura','65 cm'],['Profundidade','34 cm'],['Altura do solo','55 cm'],['Capacidade','300 litros por unidade'],['Peso','40 kg por cocho, sem os pés'],['Material','Polipropileno maciço'],['Fixação','Parafusos de aço inox'],['Atende','Até 4 animais por módulo'],['Garantia','1 ano']],
-    hots: s => [{ p:[0.5,0.5,0.08], t:'Cocho', d:'300 L por módulo, borda a 55 cm do solo, acesso pelo lado baixo.' },
-      { p:[-0.3,0.71,-0.26], t:'Perfil inclinado', d:'O cocho acompanha a inclinação da lateral: borda da frente a 55 cm e a de trás mais alta, segurando a ração.' },
-      { p:[-s.n,0.2,-0.27], t:'Fixação inox', d:'Módulos unidos por parafusos de aço inox.' }],
     msg: s => `Multicocho Confinamento J com ${s.n} ${s.n > 1 ? 'módulos' : 'módulo'}` },
   { id:'confinamento-u', line:'Multicocho', name:'Multicocho Confinamento U', kind:'Cocho Reto/U com acesso pelos dois lados, modular.', page:'multicocho-confinamento-u', manual:'MANUAL MULTICOCHO CONFINAMENTO PÉ RETO.pdf',
     sizes:[1,2,3].map(n => ({ n, code:`${n}×`, sub:`${n*2} m`, model:`confinamento-u-${n}` })), sizeLbl:'Módulos de 2 m',
     big: s => [[`${fmt(s.n*300)} L`,'capacidade'],[`${s.n*8}`,'animais por vez'],[`${s.n*2} m`,'comprimento']],
     spec: s => [['Modelo','Reto/U'],['Módulos', s.n],['Tamanho','2 m por módulo'],['Abertura','65 cm'],['Profundidade','34 cm'],['Capacidade','300 litros por unidade'],['Peso','40 kg + pés'],['Material','Polipropileno'],['Montagem','Modular / rápida'],['Atende','Até 8 animais por módulo'],['Garantia','1 ano']],
-    hots: s => [{ p:[0.4,0.72,0.15], t:'Cocho', d:'300 L por módulo, com acesso pelos dois lados.' },
-      { p:[-s.n,0.4,0.36], t:'Cabeceira', d:'75 cm de altura, com parafusos de aço inox.' }],
     msg: s => `Multicocho Confinamento U com ${s.n} ${s.n > 1 ? 'módulos' : 'módulo'}` },
   { id:'nutrisilo', line:'Nutrisilo', name:'Nutrisilo', kind:'Depósito para sal mineral, com capacidade para 32 sacas de 25 kg.', page:'nutrisilo', manual:'MANUAL NUTRISILO.pdf',
     sizes:[{ n:1, code:'', model:'nutrisilo' }], toggle:{ node:'NS_tampa', open:-105, closed:0, on:'Fechar tampa', off:'Abrir tampa' },
     big: () => [['1.400 L','capacidade'],['32','sacas de 25 kg'],['40 kg','peso']],
     spec: () => [['Comprimento','1,30 m'],['Largura','1,20 m'],['Profundidade','1,15 m'],['Abertura interna','112 × 109 cm'],['Abertura da tampa','105°'],['Capacidade','1.400 litros ou 32 sacas de 25 kg'],['Peso','40 kg'],['Material','Polietileno com proteção UV8'],['Fechamento','Travamento duplo da tampa'],['Garantia','1 ano']],
-    hots: () => [{ p:[0,1.45,-0.82], t:'Tampa', d:'Abre a 105°, com travamento duplo.' },
-      { p:[0.3,0.45,0.62], t:'1.400 litros', d:'Protege o sal mineral da chuva, do sol e de roedores.' }],
     msg: () => 'Nutrisilo (32 sacas)' },
   { id:'cocho-matriz', line:'Suínos', name:'Cocho Matriz', kind:'Cocho com suporte para baias, estábulos e cocheiras.', page:'cocho-matriz',
     sizes:[['10',10,'33 cm','25 cm','48 cm','7,5 kg'],['20',20,'51 cm','27 cm','43 cm','13,5 kg'],['42',42,'51 cm','33 cm','50 cm','14 kg']]
@@ -357,31 +322,26 @@ const P = [
     title: s => `Cocho Matriz ${s.code}`,
     big: s => [[`${s.l} L`,'capacidade'],[s.w,'largura'],[s.kg,'peso']],
     spec: s => [['Capacidade',`${s.l} L`],['Largura',s.w],['Profundidade',s.p],['Comprimento',s.comp],['Peso',s.kg],['Material','Polipropileno maciço'],['Suporte','Disponível com suportes em ferro'],['Uso indicado','Ração, suplementos e trato em baias'],['Garantia','1 ano']],
-    hots: () => [{ p:[0,0.12,0], t:'Fundo arredondado', d:'Formato que reduz o desperdício de ração.' }],
     msg: s => `Cocho Matriz ${s.code} (${s.l} L)` },
   { id:'cocho-leitao', line:'Suínos', name:'Cocho Leitão', kind:'Cocho de inicialização para leitões na maternidade e creche.', page:'cocho-leitao',
     sizes:[{ n:1, code:'', model:'cocho-leitao' }], est:'Medidas estimadas pela foto: o site não informa as dimensões deste produto.',
     big: () => [['Leitões','maternidade e creche'],['PP','polipropileno'],['Bordas','arredondadas']],
     spec: () => [['Material','Polipropileno'],['Animal','Leitões'],['Bordas','Arredondadas'],['Benefícios','Estimula consumo precoce, evita desperdício, fácil higienização']],
-    hots: () => [{ p:[0,0.1,0.1], t:'Cocho Leitão', d:'Estimula o consumo precoce e evita desperdício.' }],
     msg: () => 'Cocho Leitão' },
   { id:'bandejas', line:'Suínos', name:'Bandejas', kind:'Bandejas de alimentação suplementar para papinhas e ração úmida.', page:'bandejas',
     sizes:[{ n:1, code:'', model:'bandeja' }], est:'Medidas estimadas pela foto: o site não informa as dimensões deste produto.',
     big: () => [['Papinha','e ração úmida'],['PP','polipropileno'],['Fácil','fixação']],
     spec: () => [['Material','Polipropileno'],['Uso','Papinha e ração inicial'],['Benefícios','Ideal para fase inicial, fácil fixação, estimula leitões fracos']],
-    hots: () => [{ p:[0.3,0.06,0.3], t:'Bandeja', d:'Para papinha e ração úmida na fase inicial.' }],
     msg: () => 'Bandejas para leitões' },
   { id:'piso-vazado', line:'Suínos', name:'Piso Vazado', kind:'Piso vazado para terminação, antiderrapante e de fácil limpeza.', page:'piso-vazado',
     sizes:[{ n:1, code:'', model:'piso-vazado' }], est:'Medidas estimadas pela foto: o site não informa as dimensões deste produto.',
     big: () => [['Terminação','uso'],['PP','polipropileno'],['Anti','derrapante']],
     spec: () => [['Material','Polipropileno'],['Uso','Em terminação'],['Limpeza','Fácil higienização'],['Benefícios','Conforto térmico, alta resistência, antiderrapante, excelente escoamento']],
-    hots: () => [{ p:[0.2,0.08,0.05], t:'Vazados', d:'Escoamento rápido e superfície antiderrapante.' }],
     msg: () => 'Piso Vazado' },
   { id:'portoes', line:'Suínos', name:'Portões', kind:'Portões plásticos para divisórias de baias e maternidades.', page:'portoes',
     sizes:[{ n:1, code:'', model:'portao' }], est:'Medidas estimadas pela foto: o site não informa as dimensões deste produto.',
     big: () => [['Baias','e maternidade'],['PP','polipropileno'],['Não','enferruja']],
     spec: () => [['Material','Polipropileno'],['Uso','Divisórias de baias'],['Benefícios','Não enferruja, resistente à amônia, leve e prático']],
-    hots: () => [{ p:[0,0.6,0.03], t:'Portão plástico', d:'Resistente à amônia e não enferruja.' }],
     msg: () => 'Portões plásticos' },
 ];
 const LINES = ['Todos', ...new Set(P.map(p => p.line))];
@@ -489,7 +449,7 @@ if (THREE) try {
   CTR = new OrbitControls(CAM, $('cv'));
   Object.assign(CTR, { enableDamping: true, maxPolarAngle: Math.PI * 0.49, autoRotateSpeed: 0.6 });
   CTR.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  CTR.addEventListener('start', () => { CTR.autoRotate = false; $('pop').hidden = true; });
+  CTR.addEventListener('start', () => { CTR.autoRotate = false; });
 } catch (e) { R = null; }
 if (!R) { $('ld').textContent = THREE ? 'Este aparelho não conseguiu abrir o 3D.' : 'Não foi possível carregar o 3D. Verifique a internet e recarregue a página.'; $('hint').hidden = true; }
 const resize = () => { if (!R) return; const w = stage.clientWidth, h = stage.clientHeight; R.setSize(w, h, false); CAM.aspect = w / h; CAM.updateProjectionMatrix(); };
@@ -499,7 +459,7 @@ $('sel').innerHTML = LINES.slice(1).map(l => `<optgroup label="Linha ${l}">${P.m
 $('sel').addEventListener('change', e => pick(+e.target.value));
 
 async function pick(i) {
-  cur = i; const p = P[i];
+  cur = i; const p = P[i]; togNode = null;
   $('sel').value = i;
   $('sLine').textContent = `Linha ${p.line}`; $('sKind').textContent = p.kind;
   $('more').href = SITE + p.page;
@@ -521,7 +481,6 @@ async function setSize(s) {
   $('big').innerHTML = p.big(s).map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
   $('spec').innerHTML = p.spec(s).map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
   $('wa').href = `https://wa.me/${WHATS}?text=${encodeURIComponent(`Olá! Vi o catálogo 3D e quero um orçamento do ${p.msg(s)}.`)}`;
-  renderHots();
   if (!R) return;
   $('ld').hidden = false; $('ld').textContent = 'Carregando 3D…';
   let src;
@@ -556,7 +515,6 @@ function applyState(instant) {
     if (instant) o.userData.off = t.off; else if (t.vis && was) o.userData.off = 1.4;
     if (o.material.emissive) { o.material.emissive.set(o.userData.g === g ? 0xc9a84c : 0x000000); o.material.emissiveIntensity = o.userData.g === g ? 0.45 : 0; }
   }
-  hsEls.forEach(b => b.hidden = mode !== 'prod' || !R);
 }
 function renderSteps() {
   const st = P[cur].steps;
@@ -573,41 +531,12 @@ function setMode(m) {
   mode = m;
   $('mProd').setAttribute('aria-pressed', m === 'prod'); $('mMont').setAttribute('aria-pressed', m === 'mont');
   $('pProd').hidden = m !== 'prod'; $('pMont').hidden = m !== 'mont';
-  $('pop').hidden = true;
   if (m === 'mont') { step = 0; renderSteps(); if (CTR) CTR.autoRotate = false; }
   applyState(false);
 }
 $('mProd').addEventListener('click', () => setMode('prod'));
 $('mMont').addEventListener('click', () => setMode('mont'));
 
-// ---------- pontos de detalhe ----------
-let hots = [], hsEls = [];
-function renderHots() {
-  hots = P[cur].hots(size);
-  $('hss').innerHTML = hots.map((h, i) => `<button class="hs" data-i="${i}" aria-label="${h.t}">+</button>`).join('');
-  hsEls = [...$('hss').children];
-  hsEls.forEach(b => b.hidden = mode !== 'prod' || !R);
-}
-$('hss').addEventListener('click', e => {
-  const b = e.target.closest('.hs'); if (!b) return;
-  const h = hots[+b.dataset.i], pop = $('pop');
-  pop.innerHTML = `<b>${h.t}</b>${h.d}`; pop.hidden = false;
-  const r = b.getBoundingClientRect(), sr = stage.getBoundingClientRect();
-  pop.style.left = Math.max(8, Math.min(r.left - sr.left + 20, sr.width - 260)) + 'px';
-  pop.style.top = Math.max(r.top - sr.top - 10, 60) + 'px';
-  if (CTR) CTR.autoRotate = false; e.stopPropagation();
-});
-stage.addEventListener('click', () => { $('pop').hidden = true; });
-const v3 = THREE ? new THREE.Vector3() : null;
-function placeHots() {
-  if (mode !== 'prod' || !model) return;
-  const w = stage.clientWidth, h = stage.clientHeight;
-  hots.forEach((hs, i) => {
-    if (!hsEls[i]) return;
-    v3.set(...hs.p).applyMatrix4(model.matrixWorld).project(CAM);
-    hsEls[i].style.transform = `translate(${(v3.x + 1) / 2 * w}px,${(1 - v3.y) / 2 * h}px)`;
-  });
-}
 addEventListener('keydown', e => {
   if (mode !== 'mont') return;
   if (e.key === 'ArrowRight') $('next').click();
@@ -650,8 +579,9 @@ if (THREE) {
     if (TR && t - last > 33) { last = t; drawCards(t); }
     if (R) {
       for (const o of parts) { const tg = target(o).off; o.userData.off += (tg - o.userData.off) * Math.min(1, dt * 5); o.position.y = o.userData.home.y + o.userData.off; }
-      if (togNode) { const a = THREE.MathUtils.degToRad(togOpen ? P[cur].toggle.open : P[cur].toggle.closed); togNode.rotation.x += (a - togNode.rotation.x) * Math.min(1, dt * 4); }
-      CTR.update(); placeHots(); R.render(SC, CAM);
+      const tg = P[cur].toggle;
+      if (togNode && tg) { const a = THREE.MathUtils.degToRad(togOpen ? tg.open : tg.closed); togNode.rotation.x += (a - togNode.rotation.x) * Math.min(1, dt * 4); }
+      CTR.update(); R.render(SC, CAM);
     }
   };
   requestAnimationFrame(tick);
