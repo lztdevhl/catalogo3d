@@ -24,7 +24,7 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:13px;backgroun
 <body>
 <main>
   <h1>Teste de realidade aumentada</h1>
-  <p class="small">Faça os 4 testes no celular e anote quais abriram a câmera com o objeto no chão. Depois tire um print das informações do aparelho, no fim da página.</p>
+  <p class="small">Em todos os testes o tamanho é real (100%) e não muda com os dedos. Faça os 4 testes no celular e anote quais abriram a câmera com o objeto no chão. Depois tire um print das informações do aparelho, no fim da página.</p>
 
   <div class="card">
     <h2>1. Visualizador do Google, com modelo de exemplo do Google</h2>
@@ -40,7 +40,7 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:13px;backgroun
 
   <div class="card">
     <h2>3. AR do navegador, com modelo de exemplo do Google</h2>
-    <model-viewer id="mv1" src="https://modelviewer.dev/shared-assets/models/Astronaut.glb" ar ar-modes="webxr scene-viewer quick-look" camera-controls loading="eager" alt="Astronauta de exemplo">
+    <model-viewer id="mv1" src="https://modelviewer.dev/shared-assets/models/Astronaut.glb" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" camera-controls loading="eager" alt="Astronauta de exemplo">
       <button slot="ar-button" class="btn alt mv-go">Ver no meu espaço</button>
     </model-viewer>
     <p class="small" id="st1">Carregando…</p>
@@ -67,7 +67,7 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:13px;backgroun
   const own = new URL('models/nutrisilo.glb', location.href).href;
   const sample = 'https://modelviewer.dev/shared-assets/models/Astronaut.glb';
   const back = location.href.split('#')[0] + '#voltou';
-  const intent = (file, title) => 'intent://arvr.google.com/scene-viewer/1.0?file=' + encodeURIComponent(file) + '&mode=ar_preferred&title=' + encodeURIComponent(title) +
+  const intent = (file, title) => 'intent://arvr.google.com/scene-viewer/1.0?file=' + encodeURIComponent(file) + '&mode=ar_preferred&resizable=false&title=' + encodeURIComponent(title) +
     '#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=' + encodeURIComponent(back) + ';end;';
   $('sv1').href = intent(sample, 'Astronauta');
   $('sv2').href = intent(own, 'Nutrisilo');
