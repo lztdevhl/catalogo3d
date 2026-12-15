@@ -47,4 +47,4 @@ Para trocar um modelo por um arquivo da engenharia (CAD exportado em GLB), salve
 
 - O 3D usa three.js e a AR usa o model-viewer, carregados por CDN. A AR só carrega quando alguém toca no botão.
 - Para testar no computador, sirva a pasta (por exemplo `python3 -m http.server`): abrindo o `index.html` direto do disco, o navegador bloqueia o carregamento dos modelos.
-- A realidade aumentada funciona no celular, no Chrome (Android) e no Safari (iPhone).
+- Realidade aumentada: no Android, o botão abre o Scene Viewer do Google (precisa do app Google e do "Google Play Services para RA", que o celular pede para instalar na primeira vez). No iPhone, abre o Quick Look da Apple. O `vercel.json` garante o tipo de arquivo certo dos modelos, que o Scene Viewer exige.
