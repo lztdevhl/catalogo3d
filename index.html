@@ -144,7 +144,6 @@ a{color:inherit}button,select{font:inherit;color:inherit}
 .big b{display:block;font-size:clamp(18px,2.1vw,26px);line-height:1.1;color:var(--ve);overflow-wrap:anywhere}
 .big span{font-size:12px;color:var(--txt)}
 .acts{display:grid;gap:8px}
-#arMsg{font-size:14px;background:#fff8e6;border-left:3px solid var(--ouro);padding:8px 10px;border-radius:6px;margin:0}
 .est{font-size:13px;background:#fff8e6;border-radius:8px;padding:8px 10px;margin:0;color:#6b5a1f}
 table{width:100%;border-collapse:collapse;font-size:15px}
 td{padding:8px 0;border-bottom:1px solid var(--cin2);vertical-align:top}
@@ -169,7 +168,6 @@ td:last-child{text-align:right;font-weight:600;padding-left:12px}
         <div class="acts">
           <a class="btn zap" id="wa" href="#" target="_blank" rel="noopener">Pedir orçamento no WhatsApp</a>
           <button class="btn out" id="arBtn" type="button">Ver em tamanho real (AR)</button>
-          <p id="arMsg" hidden></p>
         </div>
         <p class="est" id="est" hidden></p>
         <div><p class="lbl">Ficha técnica</p><table><tbody id="spec"></tbody></table></div>
@@ -224,7 +222,26 @@ td:last-child{text-align:right;font-weight:600;padding-left:12px}
   <div style="margin-left:auto;max-width:340px"><p>Confira sempre o beneficiário antes de qualquer pagamento: a Alternativa alerta para cobranças falsas em seu nome.</p></div>
 </div></footer>
 
-<model-viewer id="mv" ar ar-modes="quick-look scene-viewer webxr" ar-scale="fixed" style="position:absolute;width:1px;height:1px;left:-9999px;top:0" alt="Produto em realidade aumentada"></model-viewer>
+<style>
+.arov{position:fixed;inset:0;z-index:50;background:#0f1a10e6;display:grid;place-items:center;padding:16px}
+.arbox{background:#fff;border-radius:20px;width:min(560px,100%);max-height:100%;overflow:auto;display:grid;gap:12px;padding:16px;position:relative}
+.arbox h3{font-size:22px;padding-right:48px}
+.arbox model-viewer{width:100%;height:min(56vh,420px);background:linear-gradient(#dcebf7,#f4f8fb);border-radius:14px;--poster-color:transparent}
+.arbox .x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--cin2);background:#fff;font-size:22px;cursor:pointer}
+.arbox .go{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);white-space:nowrap}
+#arState{margin:0;font-size:14px;color:var(--txt)}
+#arState.bad{background:#fff8e6;border-left:3px solid var(--ouro);padding:8px 10px;border-radius:6px;color:#6b5a1f}
+</style>
+<div class="arov" id="arOv" hidden role="dialog" aria-modal="true" aria-labelledby="arTitle">
+  <div class="arbox">
+    <button class="x" id="arClose" type="button" aria-label="Fechar">×</button>
+    <h3 id="arTitle">Ver em tamanho real</h3>
+    <model-viewer id="mv" loading="eager" camera-controls auto-rotate shadow-intensity="1" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="floor" alt="Produto em realidade aumentada">
+      <button slot="ar-button" class="btn ouro go" type="button">Ver no meu espaço</button>
+    </model-viewer>
+    <p id="arState">Carregando o modelo…</p>
+  </div>
+</div>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -480,7 +497,6 @@ async function setSize(s) {
   $('sName').textContent = p.title ? p.title(s) : p.name;
   $('big').innerHTML = p.big(s).map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
   $('spec').innerHTML = p.spec(s).map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
-  prepAR();
   $('wa').href = `https://wa.me/${WHATS}?text=${encodeURIComponent(`Olá! Vi o catálogo 3D e quero um orçamento do ${p.msg(s)}.`)}`;
   if (!R) return;
   $('ld').hidden = false; $('ld').textContent = 'Carregando 3D…';
@@ -545,92 +561,50 @@ addEventListener('keydown', e => {
 });
 
 // ---------- realidade aumentada ----------
-// Android: tenta o Scene Viewer do Google. Se ele não abrir, o Android volta para esta página com
-// "#ar-alt-..." e, a partir daí, o botão usa a AR do próprio navegador (WebXR pelo model-viewer).
-// iPhone/iPad: Quick Look pelo model-viewer. Nos dois casos o componente carrega antes do toque.
-const UA = navigator.userAgent;
-const IS_ANDROID = /Android/i.test(UA);
-const IS_IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const absUrl = m => new URL(url(m), location.href).href;
-let arAlt = false;
-try { arAlt = sessionStorage.getItem('arAlt') === '1'; } catch (e) {}
-// o Android pode voltar recarregando a página ou só trocando o "#" do endereço: trata os dois casos
-function readAlt() {
-  const m = location.hash.match(/^#ar-alt-(\d+)-(\d+)$/);
-  if (!m) return null;
-  arAlt = true; try { sessionStorage.setItem('arAlt', '1'); } catch (e) {}
-  history.replaceState(null, '', '#explorar');
-  return { i: +m[1], k: +m[2] };
-}
-const resume = readAlt();
-function resumeAR(r) {
-  if (!r || !P[r.i]) return;
-  const go = () => pick(r.i).then(() => { const sz = P[r.i].sizes[r.k]; if (sz) setSize(sz); prepAR(); });
-  (cur === r.i ? Promise.resolve(setSize(P[r.i].sizes[r.k] || size)).then(prepAR) : go());
-  $('explorar').scrollIntoView();
-  arMsg('O visualizador do Google não abriu. Toque de novo em "Ver em tamanho real" para usar a realidade aumentada do navegador.');
-}
-addEventListener('hashchange', () => resumeAR(readAlt()));
-function sceneViewerIntent(s) {
-  const p = P[cur];
-  const title = p.title ? p.title(s) : p.name;
-  const q = new URLSearchParams({ file: absUrl(s.model), mode: 'ar_preferred', title });
-  const back = location.href.split('#')[0] + `#ar-alt-${cur}-${p.sizes.indexOf(s)}`;
-  return `intent://arvr.google.com/scene-viewer/1.0?${q}#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(back)};end;`;
-}
+// Abre uma janela com o produto no <model-viewer> visível; o botão "Ver no meu espaço" é o botão nativo
+// do componente, que escolhe sozinho o modo de cada celular (WebXR ou Scene Viewer no Android, Quick Look no iPhone).
+const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const mvEl = $('mv');
 let mvReady = null;
 function loadMV() {
   return mvReady ??= new Promise((res, rej) => {
     if (customElements.get('model-viewer')) return res();
-    const s = document.createElement('script'); s.type = 'module';
-    s.src = 'https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js';
-    s.onload = () => customElements.whenDefined('model-viewer').then(res); s.onerror = rej;
-    document.head.appendChild(s);
+    const sc = document.createElement('script'); sc.type = 'module';
+    sc.src = 'https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js';
+    sc.onload = () => customElements.whenDefined('model-viewer').then(res); sc.onerror = rej;
+    document.head.appendChild(sc);
   });
 }
-const mvEl = $('mv');
-mvEl.setAttribute('ar-modes', IS_IOS ? 'quick-look' : 'webxr scene-viewer');
-function prepAR() {                     // deixa o componente e o modelo prontos antes do toque
-  if (!(IS_IOS || IS_ANDROID) || !size) return;
-  loadMV().then(() => { const src = absUrl(size.model); if (mvEl.src !== src) mvEl.src = src; }).catch(() => {});
+function arState(t, bad) { const e = $('arState'); e.textContent = t; e.classList.toggle('bad', !!bad); }
+function checkAR() {
+  if (!mvEl.loaded) return;
+  if (mvEl.canActivateAR) arState('Toque em "Ver no meu espaço", aponte a câmera para o chão e mova o celular devagar até o produto aparecer.');
+  else arState(IS_MOBILE
+    ? 'Este celular ou navegador não liberou a realidade aumentada. No Android, use o Chrome e atualize o "Google Play Services para RA" na Play Store. No iPhone, use o Safari.'
+    : 'A realidade aumentada funciona no celular. Abra esta página no celular para ver o produto em tamanho real.', true);
 }
-if (IS_IOS || IS_ANDROID) new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) prepAR(); }).observe($('explorar'));
-function arMsg(t) { $('arMsg').textContent = t; $('arMsg').hidden = false; }
-// durante a AR do navegador o componente ocupa a tela toda; depois volta a ficar escondido
-const MV_HIDDEN = mvEl.getAttribute('style');
+mvEl.addEventListener('load', () => setTimeout(checkAR, 300));
+mvEl.addEventListener('error', () => arState('Não foi possível carregar o modelo 3D. Verifique a internet e tente de novo.', true));
 mvEl.addEventListener('ar-status', e => {
-  const st = e.detail.status;
-  if (st === 'session-started') mvEl.setAttribute('style', 'position:fixed;inset:0;width:100%;height:100%;z-index:9999');
-  if (st === 'not-presenting' || st === 'failed') mvEl.setAttribute('style', MV_HIDDEN);
-  if (st === 'failed') arMsg('A realidade aumentada não abriu neste aparelho. Confira se o app Google e o "Google Play Services para RA" estão instalados e atualizados na Play Store.');
+  if (e.detail.status === 'failed') arState('A realidade aumentada não conseguiu abrir. No Android, atualize o app Google e o "Google Play Services para RA" na Play Store e tente de novo.', true);
 });
-function tryBrowserAR() {
-  if (mvEl.loaded && mvEl.canActivateAR) {
-    mvEl.setAttribute('style', 'position:fixed;inset:0;width:100%;height:100%;z-index:9999');
-    mvEl.activateAR(); return true;
-  }
-  return false;
-}
-$('arBtn').addEventListener('click', () => {
-  $('arMsg').hidden = true;
+function openAR() {
   if (!size) return;
-  if (IS_ANDROID) {
-    if (arAlt) {
-      if (tryBrowserAR()) return;
-      prepAR();
-      arMsg('Preparando a realidade aumentada do navegador… toque de novo em alguns segundos. Se não abrir, atualize o app Google e o "Google Play Services para RA" na Play Store.');
-      return;
-    }
-    location.href = sceneViewerIntent(size); return;
-  }
-  if (IS_IOS) {
-    if (mvEl.loaded && mvEl.canActivateAR) { mvEl.activateAR(); return; }
-    prepAR();
-    arMsg('Preparando a realidade aumentada… toque de novo em alguns segundos.');
-    return;
-  }
-  arMsg('Abra esta página no celular para ver o produto em tamanho real.');
-});
+  const p = P[cur];
+  $('arTitle').textContent = p.title ? p.title(size) : p.name;
+  $('arOv').hidden = false; document.body.style.overflow = 'hidden';
+  arState('Carregando o modelo…');
+  loadMV().then(() => {
+    const src = new URL(url(size.model), location.href).href;
+    if (mvEl.src !== src) mvEl.src = src; else checkAR();
+  }).catch(() => arState('Não foi possível carregar a realidade aumentada. Verifique a internet e tente de novo.', true));
+}
+function closeAR() { $('arOv').hidden = true; document.body.style.overflow = ''; }
+$('arBtn').addEventListener('click', openAR);
+$('arClose').addEventListener('click', closeAR);
+$('arOv').addEventListener('click', e => { if (e.target === $('arOv')) closeAR(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('arOv').hidden) closeAR(); });
+
 // ---------- loop ----------
 if (THREE) {
   const clock = new THREE.Clock();
@@ -649,7 +623,7 @@ if (THREE) {
   requestAnimationFrame(tick);
 }
 resize();
-if (resume && P[resume.i]) { cur = -1; resumeAR(resume); } else pick(0);
+pick(0);
 }
 </script>
 </body>

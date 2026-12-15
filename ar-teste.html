@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste de AR | Catálogo 3D Alternativa</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.ico" sizes="any">
+<style>
+body{margin:0;font:16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif;color:#0f1a10;background:#f4f6f5}
+main{max-width:620px;margin:0 auto;padding:20px 16px 48px;display:grid;gap:16px}
+h1{font-size:26px;margin:0;line-height:1.1}
+p{margin:0}
+.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 4px 16px #1a3a1f14;display:grid;gap:10px}
+.card h2{font-size:18px;margin:0}
+.btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:99px;background:#2d6a35;color:#fff;font-weight:700;text-decoration:none;border:0;font-size:15px;cursor:pointer;padding:0 18px}
+.btn.alt{background:#c9a84c;color:#0f1a10}
+model-viewer{width:100%;height:260px;background:#e8f5e9;border-radius:12px}
+.mv-go{position:absolute;bottom:10px;left:50%;transform:translateX(-50%)}
+pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:13px;background:#0f1a10;color:#e8f5e9;padding:12px;border-radius:12px}
+.small{font-size:14px;color:#5a6a5c}
+</style>
+</head>
+<body>
+<main>
+  <h1>Teste de realidade aumentada</h1>
+  <p class="small">Faça os 4 testes no celular e anote quais abriram a câmera com o objeto no chão. Depois tire um print das informações do aparelho, no fim da página.</p>
+
+  <div class="card">
+    <h2>1. Visualizador do Google, com modelo de exemplo do Google</h2>
+    <p class="small">Só Android. Se este falhar, o problema é do celular (app Google ou "Google Play Services para RA").</p>
+    <a class="btn" id="sv1" href="#">Abrir astronauta</a>
+  </div>
+
+  <div class="card">
+    <h2>2. Visualizador do Google, com o Nutrisilo</h2>
+    <p class="small">Só Android. Se o 1 abrir e este não, o problema está no nosso modelo.</p>
+    <a class="btn" id="sv2" href="#">Abrir Nutrisilo</a>
+  </div>
+
+  <div class="card">
+    <h2>3. AR do navegador, com modelo de exemplo do Google</h2>
+    <model-viewer id="mv1" src="https://modelviewer.dev/shared-assets/models/Astronaut.glb" ar ar-modes="webxr scene-viewer quick-look" camera-controls loading="eager" alt="Astronauta de exemplo">
+      <button slot="ar-button" class="btn alt mv-go">Ver no meu espaço</button>
+    </model-viewer>
+    <p class="small" id="st1">Carregando…</p>
+  </div>
+
+  <div class="card">
+    <h2>4. AR do navegador, com o Nutrisilo</h2>
+    <model-viewer id="mv2" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" camera-controls loading="eager" alt="Nutrisilo">
+      <button slot="ar-button" class="btn alt mv-go">Ver no meu espaço</button>
+    </model-viewer>
+    <p class="small" id="st2">Carregando…</p>
+  </div>
+
+  <div class="card">
+    <h2>Informações do aparelho</h2>
+    <pre id="info">Verificando…</pre>
+  </div>
+  <a class="btn" href="./#explorar">Voltar ao catálogo</a>
+</main>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const own = new URL('models/nutrisilo.glb', location.href).href;
+  const sample = 'https://modelviewer.dev/shared-assets/models/Astronaut.glb';
+  const back = location.href.split('#')[0] + '#voltou';
+  const intent = (file, title) => 'intent://arvr.google.com/scene-viewer/1.0?file=' + encodeURIComponent(file) + '&mode=ar_preferred&title=' + encodeURIComponent(title) +
+    '#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=' + encodeURIComponent(back) + ';end;';
+  $('sv1').href = intent(sample, 'Astronauta');
+  $('sv2').href = intent(own, 'Nutrisilo');
+  $('mv2').src = own;
+  for (const [mv, st] of [['mv1', 'st1'], ['mv2', 'st2']]) {
+    const el = $(mv);
+    el.addEventListener('load', () => setTimeout(() => { $(st).textContent = el.canActivateAR ? 'Modelo carregado. AR disponível: toque em "Ver no meu espaço".' : 'Modelo carregado, mas este navegador não liberou a AR.'; info(); }, 300));
+    el.addEventListener('error', () => { $(st).textContent = 'Erro ao carregar o modelo.'; });
+    el.addEventListener('ar-status', e => { $(st).textContent = 'Status da AR: ' + e.detail.status; info(); });
+  }
+  async function info() {
+    let xr = 'sem navigator.xr';
+    try { if (navigator.xr) xr = (await navigator.xr.isSessionSupported('immersive-ar')) ? 'immersive-ar: SIM' : 'immersive-ar: não'; } catch (e) { xr = 'erro: ' + e.message; }
+    const r = await fetch(own, { method: 'HEAD', cache: 'no-store' }).then(r => `${r.status} ${r.headers.get('content-type')}`).catch(e => 'falhou: ' + e.message);
+    $('info').textContent = [
+      'Navegador: ' + navigator.userAgent,
+      'WebXR: ' + xr,
+      'Modelo Nutrisilo: ' + r,
+      'AR teste 3 (exemplo): ' + ($('mv1').canActivateAR ?? '?'),
+      'AR teste 4 (Nutrisilo): ' + ($('mv2').canActivateAR ?? '?'),
+      'Voltou do Google: ' + (location.hash === '#voltou' ? 'sim' : 'não'),
+    ].join('\n');
+  }
+  info();
+}
+</script>
+</body>
+</html>
