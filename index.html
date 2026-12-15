@@ -545,17 +545,37 @@ addEventListener('keydown', e => {
 });
 
 // ---------- realidade aumentada ----------
-// Android: abre o Scene Viewer do Google por link direto (não depende de biblioteca nem de tempo de carga).
-// iPhone/iPad: Quick Look pelo model-viewer, já carregado antes do toque para não perder a permissão do gesto.
+// Android: tenta o Scene Viewer do Google. Se ele não abrir, o Android volta para esta página com
+// "#ar-alt-..." e, a partir daí, o botão usa a AR do próprio navegador (WebXR pelo model-viewer).
+// iPhone/iPad: Quick Look pelo model-viewer. Nos dois casos o componente carrega antes do toque.
 const UA = navigator.userAgent;
 const IS_ANDROID = /Android/i.test(UA);
 const IS_IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const absUrl = m => new URL(url(m), location.href).href;
+let arAlt = false;
+try { arAlt = sessionStorage.getItem('arAlt') === '1'; } catch (e) {}
+// o Android pode voltar recarregando a página ou só trocando o "#" do endereço: trata os dois casos
+function readAlt() {
+  const m = location.hash.match(/^#ar-alt-(\d+)-(\d+)$/);
+  if (!m) return null;
+  arAlt = true; try { sessionStorage.setItem('arAlt', '1'); } catch (e) {}
+  history.replaceState(null, '', '#explorar');
+  return { i: +m[1], k: +m[2] };
+}
+const resume = readAlt();
+function resumeAR(r) {
+  if (!r || !P[r.i]) return;
+  const go = () => pick(r.i).then(() => { const sz = P[r.i].sizes[r.k]; if (sz) setSize(sz); prepAR(); });
+  (cur === r.i ? Promise.resolve(setSize(P[r.i].sizes[r.k] || size)).then(prepAR) : go());
+  $('explorar').scrollIntoView();
+  arMsg('O visualizador do Google não abriu. Toque de novo em "Ver em tamanho real" para usar a realidade aumentada do navegador.');
+}
+addEventListener('hashchange', () => resumeAR(readAlt()));
 function sceneViewerIntent(s) {
   const p = P[cur];
   const title = p.title ? p.title(s) : p.name;
-  const q = new URLSearchParams({ file: absUrl(s.model), mode: 'ar_preferred', title, resizable: 'false' });
-  const back = location.href.split('#')[0] + '#explorar';
+  const q = new URLSearchParams({ file: absUrl(s.model), mode: 'ar_preferred', title });
+  const back = location.href.split('#')[0] + `#ar-alt-${cur}-${p.sizes.indexOf(s)}`;
   return `intent://arvr.google.com/scene-viewer/1.0?${q}#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(back)};end;`;
 }
 let mvReady = null;
@@ -568,19 +588,43 @@ function loadMV() {
     document.head.appendChild(s);
   });
 }
-function prepAR() {                     // no iPhone, deixa o modelo pronto antes do toque
-  if (!IS_IOS || !size) return;
-  loadMV().then(() => { const src = absUrl(size.model); if ($('mv').src !== src) $('mv').src = src; }).catch(() => {});
+const mvEl = $('mv');
+mvEl.setAttribute('ar-modes', IS_IOS ? 'quick-look' : 'webxr scene-viewer');
+function prepAR() {                     // deixa o componente e o modelo prontos antes do toque
+  if (!(IS_IOS || IS_ANDROID) || !size) return;
+  loadMV().then(() => { const src = absUrl(size.model); if (mvEl.src !== src) mvEl.src = src; }).catch(() => {});
 }
-if (IS_IOS) new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) prepAR(); }).observe($('explorar'));
+if (IS_IOS || IS_ANDROID) new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) prepAR(); }).observe($('explorar'));
 function arMsg(t) { $('arMsg').textContent = t; $('arMsg').hidden = false; }
+// durante a AR do navegador o componente ocupa a tela toda; depois volta a ficar escondido
+const MV_HIDDEN = mvEl.getAttribute('style');
+mvEl.addEventListener('ar-status', e => {
+  const st = e.detail.status;
+  if (st === 'session-started') mvEl.setAttribute('style', 'position:fixed;inset:0;width:100%;height:100%;z-index:9999');
+  if (st === 'not-presenting' || st === 'failed') mvEl.setAttribute('style', MV_HIDDEN);
+  if (st === 'failed') arMsg('A realidade aumentada não abriu neste aparelho. Confira se o app Google e o "Google Play Services para RA" estão instalados e atualizados na Play Store.');
+});
+function tryBrowserAR() {
+  if (mvEl.loaded && mvEl.canActivateAR) {
+    mvEl.setAttribute('style', 'position:fixed;inset:0;width:100%;height:100%;z-index:9999');
+    mvEl.activateAR(); return true;
+  }
+  return false;
+}
 $('arBtn').addEventListener('click', () => {
   $('arMsg').hidden = true;
   if (!size) return;
-  if (IS_ANDROID) { location.href = sceneViewerIntent(size); return; }
+  if (IS_ANDROID) {
+    if (arAlt) {
+      if (tryBrowserAR()) return;
+      prepAR();
+      arMsg('Preparando a realidade aumentada do navegador… toque de novo em alguns segundos. Se não abrir, atualize o app Google e o "Google Play Services para RA" na Play Store.');
+      return;
+    }
+    location.href = sceneViewerIntent(size); return;
+  }
   if (IS_IOS) {
-    const mv = $('mv');
-    if (mv.loaded && mv.canActivateAR) { mv.activateAR(); return; }
+    if (mvEl.loaded && mvEl.canActivateAR) { mvEl.activateAR(); return; }
     prepAR();
     arMsg('Preparando a realidade aumentada… toque de novo em alguns segundos.');
     return;
@@ -605,7 +649,7 @@ if (THREE) {
   requestAnimationFrame(tick);
 }
 resize();
-pick(0);
+if (resume && P[resume.i]) { cur = -1; resumeAR(resume); } else pick(0);
 }
 </script>
 </body>
